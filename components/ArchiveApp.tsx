@@ -792,12 +792,12 @@ export default function ArchiveApp({
             </div>
 
             <a
-              href="https://cdj.kr"
+              href="https://kindaofficial.xyz"
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-block text-[14px] opacity-50 hover:opacity-100 transition-opacity no-underline"
             >
-              arranged by studiofluxus™
+              arranged by kinda official
             </a>
           </div>
 
@@ -1513,12 +1513,12 @@ export default function ArchiveApp({
                   ref-archive
                 </span>
                 <a
-                  href="https://cdj.kr"
+                  href="https://kindaofficial.xyz"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hidden sm:inline-block text-[14px] opacity-40 hover:opacity-100 transition-opacity no-underline text-black"
                 >
-                  arranged by studiofluxus™
+                  arranged by kinda official
                 </a>
               </div>
               <button

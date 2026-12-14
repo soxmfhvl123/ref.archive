@@ -25,7 +25,7 @@ export const metadata: Metadata = {
         url: `${siteUrl}/og-image.png`,
         width: 1200,
         height: 630,
-        alt: 'ref-archive — arranged by studiofluxus™',
+        alt: 'ref-archive — arranged by kinda official',
       },
     ],
     locale: 'ko_KR',

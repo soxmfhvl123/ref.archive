@@ -45,12 +45,12 @@ export default async function ReferenceDetailPage({
               ref-archive
             </Link>
             <a
-              href="https://cdj.kr"
+              href="https://kindaofficial.xyz"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[14px] opacity-40 hover:opacity-100 transition-opacity no-underline text-black"
             >
-              arranged by studiofluxus™
+              arranged by kinda official
             </a>
           </div>
           <Link href={fallbackHref} className="text-[14px] no-underline">
