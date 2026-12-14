@@ -3,9 +3,10 @@ import { SEED_REFERENCES } from './seed';
 import { POSTER_REFERENCES, getAllPosterTags } from './posters';
 import { FURNITURE_REFERENCES, getAllFurnitureTags } from './furniture';
 import { FASHION_REFERENCES, getAllFashionTags } from './fashion';
+import { MOTION_REFERENCES, getAllMotionTags } from './motion';
 import { supabase, isSupabaseConfigured } from '../supabase/client';
 
-export { getAllPosterTags, getAllFurnitureTags, getAllFashionTags };
+export { getAllPosterTags, getAllFurnitureTags, getAllFashionTags, getAllMotionTags };
 
 export const WEB_MACRO_CATEGORIES = [
   '인터랙티브·3D',
@@ -92,14 +93,19 @@ export async function getFashionReferences(): Promise<Reference[]> {
   return FASHION_REFERENCES;
 }
 
+export async function getMotionReferences(): Promise<Reference[]> {
+  return MOTION_REFERENCES;
+}
+
 export async function getReferences(): Promise<Reference[]> {
-  const [web, posters, furniture, fashion] = await Promise.all([
+  const [web, posters, furniture, fashion, motion] = await Promise.all([
     getWebReferences(),
     getPosterReferences(),
     getFurnitureReferences(),
     getFashionReferences(),
+    getMotionReferences(),
   ]);
-  return [...web, ...posters, ...furniture, ...fashion];
+  return [...web, ...posters, ...furniture, ...fashion, ...motion];
 }
 
 export async function getReferenceById(id: string): Promise<Reference | null> {

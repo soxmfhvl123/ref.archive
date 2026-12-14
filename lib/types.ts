@@ -1,4 +1,13 @@
-export type MajorCategory = 'WEB' | 'POSTERS' | 'FURNITURE' | 'FASHION';
+export type MajorCategory = 'WEB' | 'POSTERS' | 'FURNITURE' | 'FASHION' | 'MOTION';
+
+export interface MotionWork {
+  title: string;
+  embedUrl: string;
+  sourceUrl: string;
+  channel?: string;
+  duration?: string;
+  note?: string;
+}
 
 export interface Reference {
   id: string;
@@ -12,9 +21,10 @@ export interface Reference {
   imageUrl: string;
   videoUrl?: string; // 호버 시 재생될 비디오 경로
   capturedAt?: string;
-  majorCategory?: MajorCategory; // 대카테고리: 'WEB' | 'POSTERS'
+  majorCategory?: MajorCategory; // 대카테고리: 'WEB' | 'POSTERS' | 'FURNITURE' | 'FASHION' | 'MOTION'
   group?: string;                // 하위 그룹: 'Trending', 'Typography', etc.
   aspectRatio?: 'landscape' | 'portrait';
+  featuredWorks?: MotionWork[];  // MOTION 카테고리용 대표작 임베드 목록
 }
 
 export type TagOption = 'ALL' | string;

@@ -23,6 +23,15 @@ import {
   FASHION_REFERENCES,
   getAllFashionTags,
 } from '@/lib/data/fashion';
+import {
+  MOTION_GROUPS,
+  MOTION_TAG_ORDER,
+  MOTION_REGIONS,
+  MOTION_TOOL_TAGS,
+  MOTION_THEME_TAGS,
+  MOTION_REFERENCES,
+  getAllMotionTags,
+} from '@/lib/data/motion';
 import Image from 'next/image';
 import TiltCard from '@/components/TiltCard';
 import CanvasView from '@/components/CanvasView';
@@ -34,11 +43,13 @@ interface ArchiveAppProps {
   initialPosterReferences?: Reference[];
   initialFurnitureReferences?: Reference[];
   initialFashionReferences?: Reference[];
+  initialMotionReferences?: Reference[];
   initialReferences?: Reference[];
   initialTags?: string[];
   initialPosterTags?: string[];
   initialFurnitureTags?: string[];
   initialFashionTags?: string[];
+  initialMotionTags?: string[];
 }
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -206,6 +217,7 @@ const GridReferenceCard = memo(function GridReferenceCard({
   const isPoster = refItem.majorCategory === 'POSTERS';
   const isFurniture = refItem.majorCategory === 'FURNITURE';
   const isFashion = refItem.majorCategory === 'FASHION';
+  const isMotion = refItem.majorCategory === 'MOTION';
   const cardAspectRatio = isPoster || isFashion ? 'aspect-[3/4]' : isFurniture ? 'aspect-[4/3]' : 'aspect-[16/10]';
 
   return (
@@ -232,9 +244,13 @@ const GridReferenceCard = memo(function GridReferenceCard({
         <div className="text-[13px] sm:text-[14px] leading-tight space-y-0.5 sm:space-y-1">
           <div className="flex items-baseline justify-between gap-1.5 sm:gap-2">
             <span className="font-normal tracking-tight truncate">{refItem.title}</span>
-            {refItem.group && (isPoster || isFurniture || isFashion) && (
+            {isMotion && refItem.featuredWorks && refItem.featuredWorks.length > 0 ? (
+              <span className="text-[11px] opacity-50 tracking-wider shrink-0 font-mono">
+                ▶ {refItem.featuredWorks.length}편
+              </span>
+            ) : refItem.group && (isPoster || isFurniture || isFashion) ? (
               <span className="hidden sm:inline-block text-[11px] opacity-40 uppercase tracking-wider shrink-0">{refItem.group}</span>
-            )}
+            ) : null}
           </div>
           {refItem.shortDesc && (
             <div className="opacity-60 text-[12px] sm:text-[13px] line-clamp-1">{refItem.shortDesc}</div>
@@ -252,6 +268,7 @@ const IndexReferenceRow = memo(function IndexReferenceRow({
   isPostersView,
   isFurnitureView,
   isFashionView,
+  isMotionView,
 }: {
   refItem: Reference;
   idx: number;
@@ -259,6 +276,7 @@ const IndexReferenceRow = memo(function IndexReferenceRow({
   isPostersView?: boolean;
   isFurnitureView?: boolean;
   isFashionView?: boolean;
+  isMotionView?: boolean;
 }) {
   return (
     <tr
@@ -272,7 +290,7 @@ const IndexReferenceRow = memo(function IndexReferenceRow({
       <td className="py-2.5 pr-4 opacity-40 font-normal">
         {String(idx + 1).padStart(3, '0')}
       </td>
-      <td className={`py-2.5 pr-6 font-normal ${isPostersView ? 'w-1/2' : isFurnitureView || isFashionView ? 'w-1/4' : 'w-1/3'}`}>
+      <td className={`py-2.5 pr-6 font-normal ${isPostersView ? 'w-1/2' : isFurnitureView || isFashionView || isMotionView ? 'w-1/4' : 'w-1/3'}`}>
         <a
           href={refItem.url}
           target="_blank"
@@ -282,8 +300,11 @@ const IndexReferenceRow = memo(function IndexReferenceRow({
         >
           {refItem.title}
         </a>
+        {isMotionView && refItem.featuredWorks && refItem.featuredWorks.length > 0 && (
+          <span className="ml-2 text-[11px] opacity-40 font-mono">▶ {refItem.featuredWorks.length}</span>
+        )}
       </td>
-      {isFurnitureView || isFashionView ? (
+      {isFurnitureView || isFashionView || isMotionView ? (
         <>
           <td className="py-2.5 pr-6 opacity-60 font-normal w-1/4">
             {refItem.shortDesc}
@@ -340,17 +361,20 @@ const STATIC_WEB_TAGS = getAllTags(STATIC_WEB_REFERENCES);
 const STATIC_POSTER_TAGS = getAllPosterTags(POSTER_REFERENCES);
 const STATIC_FURNITURE_TAGS = getAllFurnitureTags(FURNITURE_REFERENCES);
 const STATIC_FASHION_TAGS = getAllFashionTags(FASHION_REFERENCES);
+const STATIC_MOTION_TAGS = getAllMotionTags(MOTION_REFERENCES);
 
 export default function ArchiveApp({
   initialWebReferences = STATIC_WEB_REFERENCES,
   initialPosterReferences = POSTER_REFERENCES,
   initialFurnitureReferences = FURNITURE_REFERENCES,
   initialFashionReferences = FASHION_REFERENCES,
+  initialMotionReferences = MOTION_REFERENCES,
   initialReferences = [],
   initialTags = STATIC_WEB_TAGS,
   initialPosterTags = STATIC_POSTER_TAGS,
   initialFurnitureTags = STATIC_FURNITURE_TAGS,
   initialFashionTags = STATIC_FASHION_TAGS,
+  initialMotionTags = STATIC_MOTION_TAGS,
 }: ArchiveAppProps) {
   const [majorCategory, setMajorCategory] = useState<MajorCategory>('WEB');
   const [selectedGroup, setSelectedGroup] = useState<string>('All');
@@ -402,6 +426,7 @@ export default function ArchiveApp({
   const posterList = initialPosterReferences;
   const furnitureList = initialFurnitureReferences;
   const fashionList = initialFashionReferences;
+  const motionList = initialMotionReferences;
   const currentDataset =
     majorCategory === 'WEB'
       ? webList
@@ -409,7 +434,9 @@ export default function ArchiveApp({
       ? posterList
       : majorCategory === 'FURNITURE'
       ? furnitureList
-      : fashionList;
+      : majorCategory === 'FASHION'
+      ? fashionList
+      : motionList;
 
   const handleSwitchMajorCategory = useCallback(
     (cat: MajorCategory) => {
@@ -424,6 +451,8 @@ export default function ArchiveApp({
             ? '#furniture'
             : cat === 'FASHION'
             ? '#fashion'
+            : cat === 'MOTION'
+            ? '#motion'
             : '#web';
         if (window.location.hash !== newHash) {
           window.history.replaceState(null, '', newHash);
@@ -445,6 +474,8 @@ export default function ArchiveApp({
         setMajorCategory('FURNITURE');
       } else if (hash === '#fashion' || hash === '#fash' || tab === 'fashion' || tab === 'fash') {
         setMajorCategory('FASHION');
+      } else if (hash === '#motion' || tab === 'motion') {
+        setMajorCategory('MOTION');
       }
     }
   }, []);
@@ -506,6 +537,29 @@ export default function ArchiveApp({
     return { regions, materials, themes, showFirstDivider, showSecondDivider };
   }, [currentFashionTags]);
 
+  const currentMotionTags = useMemo(() => {
+    let pool = motionList;
+    if (selectedGroup !== 'All') {
+      pool = pool.filter((m) => m.group === selectedGroup);
+    }
+    const tagsSet = new Set<string>();
+    pool.forEach((m) => m.tags.forEach((t) => tagsSet.add(t)));
+    const sorted = MOTION_TAG_ORDER.filter((t) => tagsSet.has(t));
+    return ['전체', ...sorted];
+  }, [motionList, selectedGroup]);
+
+  const motionTagClusters = useMemo(() => {
+    const tagsWithoutAll = currentMotionTags.filter((t) => t !== '전체');
+    const regions = tagsWithoutAll.filter((t) => (MOTION_REGIONS as readonly string[]).includes(t));
+    const tools = tagsWithoutAll.filter((t) => (MOTION_TOOL_TAGS as readonly string[]).includes(t));
+    const themes = tagsWithoutAll.filter((t) => (MOTION_THEME_TAGS as readonly string[]).includes(t));
+
+    const showFirstDivider = regions.length > 0 && (tools.length > 0 || themes.length > 0);
+    const showSecondDivider = tools.length > 0 && themes.length > 0;
+
+    return { regions, tools, themes, showFirstDivider, showSecondDivider };
+  }, [currentMotionTags]);
+
   useEffect(() => {
     const checkMobile = () => {
       const mobile = typeof window !== 'undefined' && (window.innerWidth < 768 || window.matchMedia('(hover: none)').matches);
@@ -541,6 +595,8 @@ export default function ArchiveApp({
             ? '#furniture'
             : majorCategory === 'FASHION'
             ? '#fashion'
+            : majorCategory === 'MOTION'
+            ? '#motion'
             : '#web')
       );
     }
@@ -583,7 +639,8 @@ export default function ArchiveApp({
     if (
       (majorCategory === 'POSTERS' ||
         majorCategory === 'FURNITURE' ||
-        majorCategory === 'FASHION') &&
+        majorCategory === 'FASHION' ||
+        majorCategory === 'MOTION') &&
       selectedGroup !== 'All'
     ) {
       list = list.filter((ref) => ref.group === selectedGroup);
@@ -602,7 +659,8 @@ export default function ArchiveApp({
           (ref.url && ref.url.toLowerCase().includes(q)) ||
           ref.tags.some((t) => t.toLowerCase().includes(q)) ||
           (ref.group && ref.group.toLowerCase().includes(q)) ||
-          (ref.category && ref.category.toLowerCase().includes(q))
+          (ref.category && ref.category.toLowerCase().includes(q)) ||
+          (ref.featuredWorks && ref.featuredWorks.some((w) => w.title.toLowerCase().includes(q)))
         );
       });
     }
@@ -718,6 +776,18 @@ export default function ArchiveApp({
                 }`}
               >
                 FASHION <span className="text-[12px] opacity-60">[{fashionList.length}]</span>
+              </button>
+              <span className="opacity-20 text-[12px] select-none">/</span>
+              <button
+                type="button"
+                onClick={() => handleSwitchMajorCategory('MOTION')}
+                className={`bg-transparent p-0 border-0 cursor-pointer text-[14px] transition-opacity ${
+                  majorCategory === 'MOTION'
+                    ? 'font-medium underline underline-offset-4'
+                    : 'opacity-50 hover:opacity-100 no-underline'
+                }`}
+              >
+                MOTION <span className="text-[12px] opacity-60">[{motionList.length}]</span>
               </button>
             </div>
 
@@ -1108,6 +1178,128 @@ export default function ArchiveApp({
               </nav>
             </div>
           </div>
+        ) : majorCategory === 'MOTION' ? (
+          /* Motion Groups & Tags Navigation */
+          <div className="space-y-2">
+            {/* Motion Group Switcher */}
+            <div className="flex items-center gap-x-3.5 md:gap-x-4 overflow-x-auto md:overflow-visible whitespace-nowrap md:whitespace-normal md:flex-wrap no-scrollbar text-[13px] border-b border-white/20 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+              {MOTION_GROUPS.map((grp) => {
+                const isSelected = selectedGroup === grp;
+                const count = grp === 'All' ? motionList.length : motionList.filter((m) => m.group === grp).length;
+                return (
+                  <button
+                    key={grp}
+                    type="button"
+                    onClick={() => {
+                      setSelectedGroup(grp);
+                      setSelectedTag('전체');
+                    }}
+                    className={`bg-transparent p-0 border-0 cursor-pointer shrink-0 transition-colors ${
+                      isSelected
+                        ? 'font-medium underline underline-offset-4'
+                        : 'opacity-50 hover:opacity-100 no-underline'
+                    }`}
+                  >
+                    {grp} <span className="text-[11px] opacity-60">[{count}]</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Motion Tags within Selected Group */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <nav className="flex-1 overflow-x-auto md:overflow-visible no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+                <ul className="flex items-center gap-x-3.5 md:gap-x-4 whitespace-nowrap md:whitespace-normal md:flex-wrap text-[13px]">
+                  <li key="전체" className="inline-block shrink-0">
+                    <button
+                      type="button"
+                      ref={selectedTag === '전체' ? activeTagRef : null}
+                      onClick={() => setSelectedTag('전체')}
+                      className={`bg-transparent p-0 border-0 cursor-pointer text-[13px] ${
+                        selectedTag === '전체'
+                          ? 'underline underline-offset-4 font-normal'
+                          : 'no-underline opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      전체
+                    </button>
+                  </li>
+
+                  {motionTagClusters.regions.map((tag) => {
+                    const isSelected = selectedTag === tag;
+                    return (
+                      <li key={tag} className="inline-block shrink-0">
+                        <button
+                          type="button"
+                          ref={isSelected ? activeTagRef : null}
+                          onClick={() => setSelectedTag(tag)}
+                          className={`bg-transparent p-0 border-0 cursor-pointer text-[13px] ${
+                            isSelected
+                              ? 'underline underline-offset-4 font-normal'
+                              : 'no-underline opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      </li>
+                    );
+                  })}
+
+                  {motionTagClusters.showFirstDivider && (
+                    <li className="inline-block shrink-0 opacity-20 select-none text-[12px] -mx-1" aria-hidden="true">
+                      |
+                    </li>
+                  )}
+
+                  {motionTagClusters.tools.map((tag) => {
+                    const isSelected = selectedTag === tag;
+                    return (
+                      <li key={tag} className="inline-block shrink-0">
+                        <button
+                          type="button"
+                          ref={isSelected ? activeTagRef : null}
+                          onClick={() => setSelectedTag(tag)}
+                          className={`bg-transparent p-0 border-0 cursor-pointer text-[13px] ${
+                            isSelected
+                              ? 'underline underline-offset-4 font-normal'
+                              : 'no-underline opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      </li>
+                    );
+                  })}
+
+                  {motionTagClusters.showSecondDivider && (
+                    <li className="inline-block shrink-0 opacity-20 select-none text-[12px] -mx-1" aria-hidden="true">
+                      |
+                    </li>
+                  )}
+
+                  {motionTagClusters.themes.map((tag) => {
+                    const isSelected = selectedTag === tag;
+                    return (
+                      <li key={tag} className="inline-block shrink-0">
+                        <button
+                          type="button"
+                          ref={isSelected ? activeTagRef : null}
+                          onClick={() => setSelectedTag(tag)}
+                          className={`bg-transparent p-0 border-0 cursor-pointer text-[13px] ${
+                            isSelected
+                              ? 'underline underline-offset-4 font-normal'
+                              : 'no-underline opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            </div>
+          </div>
         ) : (
           /* Posters Groups & Styles Navigation: Clean 2-row horizontal swipe on mobile, wrapped on desktop */
           <div className="space-y-2">
@@ -1255,12 +1447,18 @@ export default function ArchiveApp({
               <thead>
                 <tr className="opacity-40 font-normal pb-4">
                   <th className="py-2 pr-4 font-normal w-12">#</th>
-                  <th className={`py-2 pr-6 font-normal ${majorCategory === 'POSTERS' ? 'w-1/2' : majorCategory === 'FURNITURE' || majorCategory === 'FASHION' ? 'w-1/4' : 'w-1/3'}`}>
-                    {majorCategory === 'FURNITURE' || majorCategory === 'FASHION' ? '이름 / 브랜드' : '제목'}
+                  <th className={`py-2 pr-6 font-normal ${majorCategory === 'POSTERS' ? 'w-1/2' : majorCategory === 'FURNITURE' || majorCategory === 'FASHION' || majorCategory === 'MOTION' ? 'w-1/4' : 'w-1/3'}`}>
+                    {majorCategory === 'FURNITURE' || majorCategory === 'FASHION'
+                      ? '이름 / 브랜드'
+                      : majorCategory === 'MOTION'
+                      ? '아티스트 / 스튜디오'
+                      : '제목'}
                   </th>
-                  {majorCategory === 'FURNITURE' || majorCategory === 'FASHION' ? (
+                  {majorCategory === 'FURNITURE' || majorCategory === 'FASHION' || majorCategory === 'MOTION' ? (
                     <>
-                      <th className="py-2 pr-6 font-normal w-1/4">소재·매체</th>
+                      <th className="py-2 pr-6 font-normal w-1/4">
+                        {majorCategory === 'MOTION' ? '분야·도구' : '소재·매체'}
+                      </th>
                       <th className="py-2 pr-6 font-normal w-1/3">참고 포인트</th>
                     </>
                   ) : majorCategory !== 'POSTERS' ? (
@@ -1279,6 +1477,7 @@ export default function ArchiveApp({
                     isPostersView={majorCategory === 'POSTERS'}
                     isFurnitureView={majorCategory === 'FURNITURE'}
                     isFashionView={majorCategory === 'FASHION'}
+                    isMotionView={majorCategory === 'MOTION'}
                   />
                 ))}
               </tbody>
@@ -1332,89 +1531,230 @@ export default function ArchiveApp({
             </div>
 
             {/* Title */}
-            <h2 className="text-[18px] font-normal mb-8">{activeRef.title}</h2>
-
-            {/* Large Capture */}
-            <div
-              style={{
-                aspectRatio:
-                  activeRef.majorCategory === 'POSTERS' || activeRef.majorCategory === 'FASHION'
-                    ? '3 / 4'
-                    : activeRef.majorCategory === 'FURNITURE'
-                    ? '4 / 3'
-                    : '16 / 10',
-              }}
-              className={`relative w-full ${
-                activeRef.majorCategory === 'POSTERS' || activeRef.majorCategory === 'FASHION'
-                  ? 'max-w-xl aspect-[3/4]'
-                  : activeRef.majorCategory === 'FURNITURE'
-                  ? 'max-w-4xl aspect-[4/3]'
-                  : 'max-w-5xl aspect-[16/10]'
-              } mb-8 bg-white overflow-hidden border border-black/5`}
-            >
-              <SafeImage
-                src={activeRef.imageUrl}
-                alt={activeRef.title}
-                fallbackSvg={
-                  activeRef.majorCategory === 'POSTERS' || activeRef.imageUrl.includes('/posters/')
-                    ? activeRef.imageUrl.replace('.jpg', '.svg')
-                    : activeRef.majorCategory === 'FURNITURE' || activeRef.imageUrl.includes('/furniture/')
-                    ? activeRef.imageUrl.replace('.jpg', '.svg')
-                    : activeRef.majorCategory === 'FASHION' || activeRef.imageUrl.includes('/fashion/')
-                    ? activeRef.imageUrl.replace('.jpg', '.svg')
-                    : `/captures/${activeRef.id}.svg`
-                }
-                objectFit="object-contain"
-              />
-            </div>
-
-            {/* Detail Details: Summary, Reference, Link */}
-            <div className="space-y-4 max-w-3xl text-[14px] leading-relaxed">
-              {activeRef.majorCategory === 'FURNITURE' || activeRef.majorCategory === 'FASHION' ? (
-                <>
-                  <p>
-                    <span className="opacity-60">{activeRef.majorCategory === 'FASHION' ? '소재: ' : '재료·매체: '}</span>
-                    {activeRef.shortDesc}
-                  </p>
-                  <p>
-                    <span className="opacity-60">참고 포인트: </span>
-                    {activeRef.anatomy}
-                  </p>
-                  <p>
-                    <span className="opacity-60">정보: </span>
-                    {activeRef.principle}
-                  </p>
-                </>
-              ) : activeRef.majorCategory !== 'POSTERS' ? (
-                <>
-                  <p>
-                    <span className="opacity-60">요약: </span>
-                    {activeRef.anatomy}
-                  </p>
-                  <p>
-                    <span className="opacity-60">참고: </span>
-                    {activeRef.principle}
-                  </p>
-                </>
-              ) : null}
-              <p>
-                <span className="opacity-60">링크: </span>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-6 sm:mb-8 max-w-6xl">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="text-[18px] sm:text-[20px] font-normal">{activeRef.title}</h2>
+                {activeRef.majorCategory === 'MOTION' && activeRef.group && (
+                  <span className="text-[12px] opacity-45 uppercase tracking-wider">{activeRef.group}</span>
+                )}
+              </div>
+              {activeRef.majorCategory === 'MOTION' && (
                 <a
                   href={activeRef.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline underline-offset-4"
+                  className="text-[13px] underline underline-offset-4 opacity-80 hover:opacity-100"
                 >
-                  {activeRef.majorCategory === 'POSTERS'
-                    ? activeRef.url.includes('unbserved.com')
-                      ? 'Unbserved 레퍼런스 원본 보기 ↗'
-                      : '핀터레스트 레퍼런스 탐색 ↗'
-                    : activeRef.majorCategory === 'FURNITURE' || activeRef.majorCategory === 'FASHION'
-                    ? `${activeRef.title} 공식 웹페이지 / 정보 바로가기 ↗`
-                    : activeRef.url}
+                  공식 웹사이트 방문 ↗
                 </a>
-              </p>
+              )}
             </div>
+
+            {activeRef.majorCategory === 'MOTION' ? (
+              <div className="max-w-6xl space-y-10">
+                {/* Motion Studio Overview: Website Capture + Bio */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                  <a
+                    href={activeRef.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lg:col-span-5 block relative w-full aspect-[16/10] bg-neutral-100 overflow-hidden border border-black/10 group"
+                  >
+                    <SafeImage
+                      src={activeRef.imageUrl}
+                      alt={activeRef.title}
+                      fallbackSvg={`/captures/${activeRef.id}.svg`}
+                      objectFit="object-cover"
+                    />
+                    <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[11px] px-2 py-0.5 tracking-tight opacity-90 group-hover:opacity-100">
+                      웹사이트 ↗
+                    </span>
+                  </a>
+
+                  <div className="lg:col-span-7 space-y-3.5 text-[14px] leading-relaxed">
+                    <p>
+                      <span className="opacity-55">분야·도구: </span>
+                      {activeRef.shortDesc}
+                    </p>
+                    <p>
+                      <span className="opacity-55">참고 포인트: </span>
+                      {activeRef.anatomy}
+                    </p>
+                    <p>
+                      <span className="opacity-55">정보: </span>
+                      {activeRef.principle}
+                    </p>
+                    <p>
+                      <span className="opacity-55">웹사이트: </span>
+                      <a
+                        href={activeRef.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-4 break-all"
+                      >
+                        {activeRef.url} ↗
+                      </a>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {activeRef.tags.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[11px] px-2 py-0.5 border border-black/15 text-black/70"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Embedded Representative Works Gallery */}
+                {activeRef.featuredWorks && activeRef.featuredWorks.length > 0 && (
+                  <div className="pt-8 border-t border-black/10 space-y-5">
+                    <div className="flex items-baseline justify-between">
+                      <h3 className="text-[15px] font-medium tracking-tight">
+                        대표작 모음{' '}
+                        <span className="text-[12px] opacity-45 font-mono">
+                          [{activeRef.featuredWorks.length}편]
+                        </span>
+                      </h3>
+                      <span className="text-[12px] opacity-40">재생 버튼으로 바로 감상</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {activeRef.featuredWorks.map((work, i) => (
+                        <div
+                          key={work.embedUrl}
+                          className={`space-y-2 ${
+                            activeRef.featuredWorks &&
+                            activeRef.featuredWorks.length === 3 &&
+                            i === 0
+                              ? 'md:col-span-2'
+                              : ''
+                          }`}
+                        >
+                          <div className="relative w-full aspect-video bg-black border border-black/10 overflow-hidden">
+                            <iframe
+                              src={work.embedUrl}
+                              title={work.title}
+                              loading="lazy"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                              allowFullScreen
+                              className="absolute inset-0 w-full h-full border-0"
+                            />
+                          </div>
+                          <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                            <div className="min-w-0">
+                              <span className="opacity-40 mr-1.5 font-mono text-[11px]">
+                                {String(i + 1).padStart(2, '0')}
+                              </span>
+                              <span className="font-normal">{work.title}</span>
+                              {work.duration && (
+                                <span className="ml-2 text-[11px] opacity-40 font-mono">
+                                  {work.duration}
+                                </span>
+                              )}
+                            </div>
+                            <a
+                              href={work.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[12px] opacity-50 hover:opacity-100 underline underline-offset-4 shrink-0"
+                            >
+                              원본 ↗
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Large Capture */}
+                <div
+                  style={{
+                    aspectRatio:
+                      activeRef.majorCategory === 'POSTERS' || activeRef.majorCategory === 'FASHION'
+                        ? '3 / 4'
+                        : activeRef.majorCategory === 'FURNITURE'
+                        ? '4 / 3'
+                        : '16 / 10',
+                  }}
+                  className={`relative w-full ${
+                    activeRef.majorCategory === 'POSTERS' || activeRef.majorCategory === 'FASHION'
+                      ? 'max-w-xl aspect-[3/4]'
+                      : activeRef.majorCategory === 'FURNITURE'
+                      ? 'max-w-4xl aspect-[4/3]'
+                      : 'max-w-5xl aspect-[16/10]'
+                  } mb-8 bg-white overflow-hidden border border-black/5`}
+                >
+                  <SafeImage
+                    src={activeRef.imageUrl}
+                    alt={activeRef.title}
+                    fallbackSvg={
+                      activeRef.majorCategory === 'POSTERS' || activeRef.imageUrl.includes('/posters/')
+                        ? activeRef.imageUrl.replace('.jpg', '.svg')
+                        : activeRef.majorCategory === 'FURNITURE' || activeRef.imageUrl.includes('/furniture/')
+                        ? activeRef.imageUrl.replace('.jpg', '.svg')
+                        : activeRef.majorCategory === 'FASHION' || activeRef.imageUrl.includes('/fashion/')
+                        ? activeRef.imageUrl.replace('.jpg', '.svg')
+                        : `/captures/${activeRef.id}.svg`
+                    }
+                    objectFit="object-contain"
+                  />
+                </div>
+
+                {/* Detail Details: Summary, Reference, Link */}
+                <div className="space-y-4 max-w-3xl text-[14px] leading-relaxed">
+                  {activeRef.majorCategory === 'FURNITURE' || activeRef.majorCategory === 'FASHION' ? (
+                    <>
+                      <p>
+                        <span className="opacity-60">{activeRef.majorCategory === 'FASHION' ? '소재: ' : '재료·매체: '}</span>
+                        {activeRef.shortDesc}
+                      </p>
+                      <p>
+                        <span className="opacity-60">참고 포인트: </span>
+                        {activeRef.anatomy}
+                      </p>
+                      <p>
+                        <span className="opacity-60">정보: </span>
+                        {activeRef.principle}
+                      </p>
+                    </>
+                  ) : activeRef.majorCategory !== 'POSTERS' ? (
+                    <>
+                      <p>
+                        <span className="opacity-60">요약: </span>
+                        {activeRef.anatomy}
+                      </p>
+                      <p>
+                        <span className="opacity-60">참고: </span>
+                        {activeRef.principle}
+                      </p>
+                    </>
+                  ) : null}
+                  <p>
+                    <span className="opacity-60">링크: </span>
+                    <a
+                      href={activeRef.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4"
+                    >
+                      {activeRef.majorCategory === 'POSTERS'
+                        ? activeRef.url.includes('unbserved.com')
+                          ? 'Unbserved 레퍼런스 원본 보기 ↗'
+                          : '핀터레스트 레퍼런스 탐색 ↗'
+                        : activeRef.majorCategory === 'FURNITURE' || activeRef.majorCategory === 'FASHION'
+                        ? `${activeRef.title} 공식 웹페이지 / 정보 바로가기 ↗`
+                        : activeRef.url}
+                    </a>
+                  </p>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="mt-12 pt-6">

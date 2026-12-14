@@ -30,6 +30,8 @@ export default async function ReferenceDetailPage({
       ? '/#furniture'
       : refItem.majorCategory === 'FASHION'
       ? '/#fashion'
+      : refItem.majorCategory === 'MOTION'
+      ? '/#motion'
       : '/';
 
   return (
@@ -83,12 +85,29 @@ export default async function ReferenceDetailPage({
         {(() => {
           const isPoster = refItem.majorCategory === 'POSTERS' || refItem.aspectRatio === 'portrait';
           const isFurniture = refItem.majorCategory === 'FURNITURE';
+          const isFashion = refItem.majorCategory === 'FASHION';
+          const isMotion = refItem.majorCategory === 'MOTION';
           return (
-            <div className="space-y-4 max-w-3xl text-[14px] leading-relaxed">
-              {isFurniture ? (
+            <div className="space-y-4 max-w-5xl text-[14px] leading-relaxed">
+              {isFurniture || isFashion ? (
                 <>
                   <p>
-                    <span className="opacity-60">재료·매체: </span>
+                    <span className="opacity-60">{isFashion ? '소재: ' : '재료·매체: '}</span>
+                    {refItem.shortDesc}
+                  </p>
+                  <p>
+                    <span className="opacity-60">참고 포인트: </span>
+                    {refItem.anatomy}
+                  </p>
+                  <p>
+                    <span className="opacity-60">정보: </span>
+                    {refItem.principle}
+                  </p>
+                </>
+              ) : isMotion ? (
+                <>
+                  <p>
+                    <span className="opacity-60">분야·도구: </span>
                     {refItem.shortDesc}
                   </p>
                   <p>
@@ -117,7 +136,7 @@ export default async function ReferenceDetailPage({
                 </>
               )}
               <p>
-                <span className="opacity-60">링크: </span>
+                <span className="opacity-60">웹사이트: </span>
                 <a
                   href={refItem.url}
                   target="_blank"
@@ -128,11 +147,67 @@ export default async function ReferenceDetailPage({
                     ? refItem.url.includes('unbserved.com')
                       ? 'Unbserved 레퍼런스 원본 보기 ↗'
                       : '핀터레스트 레퍼런스 탐색 ↗'
-                    : isFurniture
+                    : isFurniture || isFashion
                     ? `${refItem.title} 공식 웹페이지 / 정보 바로가기 ↗`
+                    : isMotion
+                    ? `${refItem.url} ↗`
                     : refItem.url}
                 </a>
               </p>
+
+              {/* Embedded Representative Works for MOTION */}
+              {isMotion && refItem.featuredWorks && refItem.featuredWorks.length > 0 && (
+                <div className="pt-8 mt-8 border-t border-black/10 space-y-6">
+                  <div className="flex items-baseline justify-between">
+                    <h2 className="text-[15px] font-medium tracking-tight">
+                      대표작 모음 <span className="text-[12px] opacity-50">[{refItem.featuredWorks.length}편]</span>
+                    </h2>
+                    <span className="text-[12px] opacity-40">YouTube / Vimeo 임베드</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {refItem.featuredWorks.map((work, i) => (
+                      <div
+                        key={work.embedUrl}
+                        className={`space-y-2 ${
+                          refItem.featuredWorks && refItem.featuredWorks.length === 3 && i === 0
+                            ? 'md:col-span-2'
+                            : ''
+                        }`}
+                      >
+                        <div className="relative w-full aspect-video bg-black border border-black/10 overflow-hidden">
+                          <iframe
+                            src={work.embedUrl}
+                            title={work.title}
+                            loading="lazy"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowFullScreen
+                            className="absolute inset-0 w-full h-full border-0"
+                          />
+                        </div>
+                        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                          <div className="min-w-0">
+                            <span className="opacity-40 mr-1.5 font-mono text-[11px]">
+                              {String(i + 1).padStart(2, '0')}
+                            </span>
+                            <span className="font-normal">{work.title}</span>
+                            {work.duration && (
+                              <span className="ml-2 text-[11px] opacity-40 font-mono">{work.duration}</span>
+                            )}
+                          </div>
+                          <a
+                            href={work.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[12px] opacity-50 hover:opacity-100 underline underline-offset-4 shrink-0"
+                          >
+                            원본 ↗
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })()}
